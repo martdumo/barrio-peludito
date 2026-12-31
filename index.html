@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Barrio Peludito</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="hud-top" aria-label="Información del juego">
+        <div class="brand-pill">
+          <svg class="brand-paw" viewBox="0 0 32 32" aria-hidden="true">
+            <ellipse cx="16" cy="20.5" rx="7.5" ry="6" fill="#ff9eb8" stroke="#6f4e37" stroke-width="2" />
+            <circle cx="8" cy="12" r="3.4" fill="#ffc2d4" stroke="#6f4e37" stroke-width="1.8" />
+            <circle cx="13.5" cy="7.8" r="3.5" fill="#ffc2d4" stroke="#6f4e37" stroke-width="1.8" />
+            <circle cx="19.5" cy="7.8" r="3.5" fill="#ffc2d4" stroke="#6f4e37" stroke-width="1.8" />
+            <circle cx="24.5" cy="12" r="3.4" fill="#ffc2d4" stroke="#6f4e37" stroke-width="1.8" />
+          </svg>
+          <span class="brand-title">Barrio Peludito</span>
+        </div>
+
+        <div class="coin-pill" aria-label="Monedas: 100">
+          <svg class="coin-icon" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="11.5" fill="#ffd75e" stroke="#8a5a2b" stroke-width="2" />
+            <circle cx="14" cy="14" r="7.5" fill="#ffe68c" stroke="#d99f2b" stroke-width="1.4" />
+            <ellipse cx="10.8" cy="9.8" rx="3" ry="1.8" fill="#ffffff" opacity="0.7" transform="rotate(-25 10.8 9.8)" />
+            <path d="M14 9.6v8.8M11.6 11.7c0-1 1.1-1.6 2.4-1.6s2.4.6 2.4 1.6c0 1.8-4.8 1.5-4.8 3.6 0 1 1.1 1.7 2.4 1.7s2.4-.6 2.4-1.6" fill="none" stroke="#a66c1a" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span id="coin-count" class="coin-value">100</span>
+        </div>
+      </header>
+
+      <main class="stage-wrap">
+        <div id="game-container" class="game-frame"></div>
+      </main>
+
+      <footer class="hud-bottom" aria-label="Controles">
+        <span class="hint-pill"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Mover</span>
+        <span class="hint-pill"><kbd>Espacio</kbd> Truco</span>
+        <span class="hint-pill">Clic en <strong>Toby</strong> para saludar</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
