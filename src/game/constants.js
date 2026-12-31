@@ -32,6 +32,8 @@ export const PET_CONFIG = {
   startX: 640,
   startY: 562,
   speed: 255,
+  actingSpeedFactor: 0.65,
+  verticalSpeedRatio: 0.78,
   hitRadius: 72,
 }
 

@@ -36,6 +36,7 @@ export class TobyPet {
     this.happyTimer = 0
     this.blinkTimer = Phaser.Math.Between(2200, 4200)
     this.messageIndex = 0
+    this.path = []
     this.bubbleHideEvent = null
 
     // Root container placed at Toby's ground contact point
@@ -671,12 +672,56 @@ export class TobyPet {
     }
   }
 
+  followPath(points) {
+    this.path = [...points]
+  }
+
+  stopWalking() {
+    this.path = []
+  }
+
+  get isAutoWalking() {
+    return this.path.length > 0
+  }
+
+  currentSpeed() {
+    return PET_CONFIG.speed * (this.isActing ? PET_CONFIG.actingSpeedFactor : 1)
+  }
+
+  /**
+   * Movement input (length <= 1) toward the next waypoint. It gets shorter on
+   * the last step so Toby lands on the point without overshooting.
+   */
+  steerAlongPath(dt) {
+    while (this.path.length > 0) {
+      const target = this.path[0]
+      const dx = target.x - this.x
+      const dy = (target.y - this.y) / PET_CONFIG.verticalSpeedRatio
+      const distance = Math.hypot(dx, dy)
+      if (distance < 0.5) {
+        this.path.shift()
+        continue
+      }
+      const step = this.currentSpeed() * dt
+      const scale = step > 0 ? Math.min(1, distance / step) : 1
+      return { x: (dx / distance) * scale, y: (dy / distance) * scale }
+    }
+    return { x: 0, y: 0 }
+  }
+
   /**
    * Moves Toby inside the safe walkable floor bounds and updates all animations.
    */
   update(delta, moveX, moveY) {
     const dt = delta / 1000
     this.idleTime += dt
+
+    // Without keyboard input, follow the click-to-move path
+    if (moveX === 0 && moveY === 0 && this.isAutoWalking) {
+      const steer = this.steerAlongPath(dt)
+      moveX = steer.x
+      moveY = steer.y
+    }
 
     // Smooth 8-directional movement clamped strictly inside the room
     this.isMoving = moveX !== 0 || moveY !== 0
@@ -689,9 +734,9 @@ export class TobyPet {
         ny /= len
       }
 
-      const speedFactor = this.isActing ? 0.65 : 1
-      this.x += nx * PET_CONFIG.speed * speedFactor * dt
-      this.y += ny * PET_CONFIG.speed * speedFactor * 0.78 * dt
+      const speed = this.currentSpeed()
+      this.x += nx * speed * dt
+      this.y += ny * speed * PET_CONFIG.verticalSpeedRatio * dt
 
       this.x = Phaser.Math.Clamp(this.x, WALK_BOUNDS.minX, WALK_BOUNDS.maxX)
       this.y = Phaser.Math.Clamp(this.y, WALK_BOUNDS.minY, WALK_BOUNDS.maxY)

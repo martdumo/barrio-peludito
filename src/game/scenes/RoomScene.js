@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
 import { PET_CONFIG } from '../constants.js'
+import { findPath, isFloorPoint } from '../navigation/walkArea.js'
+import { DestinationMarker } from '../objects/DestinationMarker.js'
 import { RoomBackground } from '../objects/RoomBackground.js'
 import { RoomFurniture } from '../objects/RoomFurniture.js'
 import { TobyPet } from '../objects/TobyPet.js'
@@ -18,6 +20,8 @@ export class RoomScene extends Phaser.Scene {
     this.cursors = null
     this.wasd = null
     this.spaceKey = null
+    this.marker = null
+    this.moveKeys = []
   }
 
   create() {
@@ -44,6 +48,12 @@ export class RoomScene extends Phaser.Scene {
     })
     this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
 
+    this.moveKeys = [this.cursors, this.wasd].flatMap((k) => [k.up, k.down, k.left, k.right])
+
+    // Click / tap on the floor to walk there
+    this.marker = new DestinationMarker(this)
+    this.input.on('pointerdown', this.onPointerDown, this)
+
     // Prevent browser scrolling on Arrow/Space keys
     this.input.keyboard.addCapture([
       Phaser.Input.Keyboard.KeyCodes.UP,
@@ -52,6 +62,18 @@ export class RoomScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.RIGHT,
       Phaser.Input.Keyboard.KeyCodes.SPACE,
     ])
+  }
+
+  onPointerDown(pointer, currentlyOver) {
+    // Interactive objects under the pointer (Toby) take priority over the floor
+    if (!pointer.leftButtonDown() || currentlyOver.length > 0) return
+
+    const point = { x: pointer.worldX, y: pointer.worldY }
+    if (!isFloorPoint(point)) return
+
+    const path = findPath(this.toby, point)
+    this.toby.followPath(path)
+    this.marker.show(path[path.length - 1])
   }
 
   update(time, delta) {
@@ -73,6 +95,11 @@ export class RoomScene extends Phaser.Scene {
       this.toby.performAction()
     }
 
+    // Any movement key hands control back to the keyboard
+    if (this.moveKeys.some((key) => key.isDown)) this.toby.stopWalking()
+
     this.toby.update(delta, moveX, moveY)
+
+    if (!this.toby.isAutoWalking) this.marker.hide()
   }
 }

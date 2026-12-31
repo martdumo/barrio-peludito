@@ -131,11 +131,12 @@ body {
 
 .game-frame canvas {
   display: block;
-  border-radius: 22px;
-  border: 4px solid var(--cocoa);
+  border-radius: 18px;
+  /* Frame drawn as a shadow: a real border offsets Phaser's pointer coordinates */
   box-shadow:
-    0 12px 28px rgba(111, 78, 55, 0.2),
-    0 4px 0 rgba(111, 78, 55, 0.16);
+    0 0 0 4px var(--cocoa),
+    0 12px 28px 4px rgba(111, 78, 55, 0.2),
+    0 4px 0 4px rgba(111, 78, 55, 0.16);
   background: #fdf3e7;
 }
 
@@ -198,7 +199,10 @@ kbd {
   }
 
   .game-frame canvas {
-    border-radius: 14px;
-    border-width: 3px;
+    border-radius: 11px;
+    box-shadow:
+      0 0 0 3px var(--cocoa),
+      0 12px 28px 3px rgba(111, 78, 55, 0.2),
+      0 4px 0 3px rgba(111, 78, 55, 0.16);
   }
 }
