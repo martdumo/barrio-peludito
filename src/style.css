@@ -281,6 +281,23 @@ div.care-card {
   background: var(--pink-dark);
 }
 
+/* Minigame entry and the locked HUD while playing */
+.work-card {
+  align-content: center;
+  background: var(--lavender, #e9defb);
+}
+
+button.care-card:disabled,
+.save-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body:not([data-mode='minigame']) .game-hint,
+body[data-mode='minigame'] .room-hint {
+  display: none;
+}
+
 /* Compact bottom controls legend */
 .hud-bottom {
   display: flex;

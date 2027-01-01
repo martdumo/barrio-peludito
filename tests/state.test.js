@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BACKUP_KEY, SAVE_KEY, createGameStore } from '../src/state/GameStore.js'
 import { applyCare, happiness, tickNeeds } from '../src/state/needs.js'
-import { createDefaultState, parseSave } from '../src/state/schema.js'
+import { MAX_RUN_COINS, RECORD_BONUS, coinsFor, recordRun } from '../src/state/rewards.js'
+import { SCHEMA_VERSION, createDefaultState, parseSave } from '../src/state/schema.js'
+import { createDocument, levelFor } from '../src/game/minigames/legalRules.js'
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial))
@@ -67,7 +69,7 @@ test('invalid fields are repaired and positions pulled onto the floor', () => {
 })
 
 test('a save from a newer version is never overwritten', () => {
-  const raw = saveWith({ schemaVersion: 3 })
+  const raw = saveWith({ schemaVersion: 99 })
   const storage = memoryStorage({ [SAVE_KEY]: raw })
   const store = open(storage)
   store.update((s) => { s.coins = 1 })
@@ -134,7 +136,7 @@ test('a v1 save migrates to v2 keeping its data', () => {
   const result = parseSave(v1Save())
   assert.deepEqual(result.problems, [])
   assert.equal(result.migratedFrom, 1)
-  assert.equal(result.state.schemaVersion, 2)
+  assert.equal(result.state.schemaVersion, SCHEMA_VERSION)
   assert.equal(result.state.coins, 321)
   assert.equal(result.state.pet.needs.hunger, 80)
 })
@@ -144,7 +146,7 @@ test('loading a v1 save writes v2 and keeps the original', () => {
   const storage = memoryStorage({ [SAVE_KEY]: raw })
   const store = open(storage)
   assert.equal(store.getNotice(), null)
-  assert.equal(JSON.parse(storage.data.get(SAVE_KEY)).schemaVersion, 2)
+  assert.equal(JSON.parse(storage.data.get(SAVE_KEY)).schemaVersion, SCHEMA_VERSION)
   assert.equal(storage.data.get(`${BACKUP_KEY}:v1`), raw)
 })
 
@@ -198,4 +200,66 @@ test('care raises its need up to 100, and happiness notices neglect', () => {
   applyCare(pet, 'play', 0)
   assert.equal(pet.needs.energy, 85)
   assert.equal(happiness({ hunger: 100, hygiene: 100, fun: 100, energy: 0 }), 45)
+})
+
+test('a v2 save migrates to v3 keeping needs and coins', () => {
+  const old = { ...createDefaultState(), schemaVersion: 2, coins: 555 }
+  delete old.minigames
+  old.pet.needs.fun = 12
+  const result = parseSave(JSON.stringify(old))
+  assert.deepEqual(result.problems, [])
+  assert.equal(result.migratedFrom, 2)
+  assert.equal(result.state.coins, 555)
+  assert.equal(result.state.pet.needs.fun, 12)
+  assert.deepEqual(result.state.minigames, { legal: { highScore: 0, plays: 0 } })
+})
+
+test('invalid records are reported', () => {
+  for (const highScore of [-1, 1.5, '10', null]) {
+    const minigames = { legal: { highScore, plays: 0 } }
+    const { problems } = parseSave(saveWith({ minigames }))
+    assert.deepEqual(problems, ['minigames.legal.highScore'], String(highScore))
+  }
+})
+
+test('coins are capped and the bonus needs a previous record', () => {
+  assert.deepEqual(coinsFor(0, 0), { coins: 0, isRecord: false })
+  assert.deepEqual(coinsFor(400, 0), { coins: 20, isRecord: true })
+  assert.deepEqual(coinsFor(400, 300), { coins: 20 + RECORD_BONUS, isRecord: true })
+  assert.deepEqual(coinsFor(400, 500), { coins: 20, isRecord: false })
+  assert.equal(coinsFor(100_000, 0).coins, MAX_RUN_COINS)
+})
+
+test('a finished run pays coins, keeps the best score and adds fun', () => {
+  const store = open(memoryStorage())
+  store.update((s) => { recordRun(s, 'legal', { score: 200, completed: 3 }) })
+  store.update((s) => { recordRun(s, 'legal', { score: 100, completed: 0 }) })
+  const { coins, minigames, pet } = store.getState()
+  assert.equal(coins, 115)
+  assert.deepEqual(minigames.legal, { highScore: 200, plays: 2 })
+  assert.equal(Math.round(pet.needs.fun), 95)
+})
+
+test('difficulty only goes up and documents match their level', () => {
+  let previous = levelFor(0)
+  for (let done = 0; done < 30; done++) {
+    const level = levelFor(done)
+    assert.ok(level.count >= previous.count && level.kinds >= previous.kinds, `doc ${done}`)
+    const slots = createDocument(level)
+    assert.equal(slots.length, level.cols * level.rows)
+    assert.equal(slots.filter((kind) => kind !== null).length, level.count)
+    assert.ok(slots.every((kind) => kind === null || kind < level.kinds))
+    previous = level
+  }
+})
+
+test('a tab with an older game stops writing when a newer one saves', () => {
+  const storage = memoryStorage()
+  const store = open(storage)
+  const newer = saveWith({ schemaVersion: 99 })
+  storage.setItem(SAVE_KEY, newer)
+  store.adoptExternal(newer)
+  store.update((s) => { s.coins = 1 })
+  store.flush()
+  assert.equal(storage.data.get(SAVE_KEY), newer)
 })

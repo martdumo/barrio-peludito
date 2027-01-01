@@ -55,8 +55,12 @@ export function initHud(store, commands) {
     }
   }
 
+  const playButton = byId('play-button')
+  const legalRecord = byId('legal-record')
+
   function render(state) {
     renderNeeds(state.pet.needs)
+    legalRecord.textContent = String(state.minigames.legal.highScore)
     coinCount.textContent = String(state.coins)
     coinPill.setAttribute('aria-label', `Monedas: ${state.coins}`)
     statClicks.textContent = String(state.progress.stats.petClicks)
@@ -126,7 +130,19 @@ export function initHud(store, commands) {
     return () => button.removeEventListener('click', handler)
   }
 
+  // While a minigame runs, nothing may move Toby or replace the game. Export stays available
+  const locked = [...careButtons, playButton, byId('import-button'), byId('reset-button')]
+  const onMode = (event) => {
+    const playing = event.detail === 'minigame'
+    document.body.dataset.mode = event.detail
+    for (const button of locked) button.disabled = playing
+    if (playing) document.activeElement?.blur() // so ENTER cannot press a focused button
+  }
+  commands.addEventListener('mode', onMode)
+
   const cleanups = [
+    () => commands.removeEventListener('mode', onMode),
+    onButton(playButton, () => commands.dispatchEvent(new CustomEvent('play'))),
     onButton(byId('export-button'), exportSave),
     onButton(byId('import-button'), () => fileInput.click()),
     ...careButtons.map((button) =>

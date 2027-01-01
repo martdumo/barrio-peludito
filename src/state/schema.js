@@ -7,7 +7,7 @@ import { clampToWalkArea } from '../game/navigation/walkArea.js'
 import { NEEDS } from './needs.js'
 
 export const GAME_ID = 'barrio-peludito'
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 const SPECIES = ['dog']
 const MAX_COUNT = 999_999_999
@@ -16,6 +16,7 @@ const MAX_ID_LENGTH = 64
 const MAX_ITEMS = 500
 const STARTING_NEED = 80
 
+const newRecords = () => ({ legal: { highScore: 0, plays: 0 } })
 const startingNeeds = () => Object.fromEntries(NEEDS.map((need) => [need, STARTING_NEED]))
 
 /** MIGRATIONS[n] turns a version n save into version n + 1. Add one when the shape changes. */
@@ -26,6 +27,8 @@ const MIGRATIONS = {
     schemaVersion: 2,
     pet: { ...save.pet, needs: startingNeeds(), needsAt: new Date().toISOString() },
   }),
+  // v3 adds minigame records
+  2: (save) => ({ ...save, schemaVersion: 3, minigames: newRecords() }),
 }
 
 export function createDefaultState(now = new Date()) {
@@ -45,6 +48,7 @@ export function createDefaultState(now = new Date()) {
     inventory: { furniture: [], clothing: [], food: [] },
     // layout: null = the built-in room; later, a list of { id, x, y }
     room: { id: 'living-room', layout: null },
+    minigames: newRecords(),
     progress: {
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -112,6 +116,8 @@ export function validateSave(input) {
   const needs = section(pet.needs, 'pet.needs')
   const inventory = section(data.inventory, 'inventory')
   const room = section(data.room, 'room')
+  const minigames = section(data.minigames, 'minigames')
+  const legal = section(minigames.legal, 'minigames.legal')
   const progress = section(data.progress, 'progress')
   const stats = section(progress.stats, 'progress.stats')
 
@@ -150,6 +156,12 @@ export function validateSave(input) {
         room.layout === null
           ? null
           : list(room.layout, isPlacement, ({ id, x, y }) => ({ id, x, y }), 'room.layout'),
+    },
+    minigames: {
+      legal: {
+        highScore: pick(legal.highScore, isCount, 0, 'minigames.legal.highScore'),
+        plays: pick(legal.plays, isCount, 0, 'minigames.legal.plays'),
+      },
     },
     progress: {
       createdAt: pick(progress.createdAt, isDate, defaults.progress.createdAt, 'progress.createdAt'),

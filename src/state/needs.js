@@ -20,6 +20,7 @@ const CARE_EFFECTS = {
   nap: { energy: 10 },
   pet: { fun: 3 },
   trick: { fun: 6, energy: -3 },
+  minigame: { fun: 15, energy: -4 },
 }
 
 const limit = (value) => Math.min(100, Math.max(0, Math.round(value * 100) / 100))

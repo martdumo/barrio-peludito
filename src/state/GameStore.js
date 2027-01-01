@@ -157,6 +157,13 @@ export function createGameStore({ storage, saveDelayMs = SAVE_DELAY_MS }) {
     /** Follows a save written by another tab, so a stale tab cannot overwrite it. */
     adoptExternal(raw) {
       const result = parseSave(raw)
+      if (!result.ok && result.reason === 'newer-version') {
+        // Another tab runs a newer game: stop writing so this one cannot downgrade the save
+        writable = false
+        notice = 'newer-version'
+        notify('status')
+        return
+      }
       if (!result.ok || result.problems.length > 0) return
       clearTimeout(timer)
       dirty = false

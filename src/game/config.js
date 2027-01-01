@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { GAME_HEIGHT, GAME_WIDTH } from './constants.js'
+import { LegalScene } from './scenes/LegalScene.js'
 import { RoomScene } from './scenes/RoomScene.js'
 
 /**
@@ -25,7 +26,7 @@ export function createGameConfig(parent, store, commands) {
       mouse: true,
       touch: true,
     },
-    scene: [RoomScene],
+    scene: [RoomScene, LegalScene],
     // Scenes read it with this.registry.get('store')
     callbacks: {
       preBoot: (game) => game.registry.set({ store, commands }),

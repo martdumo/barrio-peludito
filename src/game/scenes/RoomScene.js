@@ -83,6 +83,15 @@ export class RoomScene extends Phaser.Scene {
     const onCare = (event) => this.care.start(event.detail)
     commands.addEventListener('care', onCare)
 
+    const onPlay = () => this.openMinigame()
+    commands.addEventListener('play', onPlay)
+    const onWake = () => {
+      // Keys released while sleeping never sent their keyup to this scene
+      this.input.keyboard.resetKeys()
+      commands.dispatchEvent(new CustomEvent('mode', { detail: 'room' }))
+    }
+    this.events.on('wake', onWake)
+
     const unsubscribe = this.store.subscribe((state, reason) => {
       if (reason === 'change' || reason === 'status') return
       // The whole game was replaced: import, new game or another tab
@@ -96,9 +105,24 @@ export class RoomScene extends Phaser.Scene {
       unsubscribe()
       removeHook()
       commands.removeEventListener('care', onCare)
+      commands.removeEventListener('play', onPlay)
+      this.events.off('wake', onWake)
     }
     this.events.once('shutdown', release)
     this.events.once('destroy', release)
+  }
+
+  /** The room sleeps (keeping every object and listener) while the minigame runs. */
+  openMinigame() {
+    if (!this.scene.isActive()) return
+    this.care.cancel()
+    this.toby.stopWalking()
+    this.marker.hide()
+    this.savePetPosition()
+    this.registry.get('commands').dispatchEvent(new CustomEvent('mode', { detail: 'minigame' }))
+    // Always pass data: Phaser reuses the previous launch data when it is omitted
+    this.scene.launch('LegalScene', { autostart: false })
+    this.scene.sleep()
   }
 
   countStat(name, effect) {
