@@ -21,9 +21,9 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
 
-  // Config files run in Node
+  // Config files and tests run in Node
   {
-    files: ['*.config.js'],
+    files: ['*.config.js', 'tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ])

@@ -17,8 +17,9 @@ export class TobyPet {
    * @param {number} x
    * @param {number} y
    */
-  constructor(scene, x = PET_CONFIG.startX, y = PET_CONFIG.startY) {
+  constructor(scene, x = PET_CONFIG.startX, y = PET_CONFIG.startY, name = PET_NAME) {
     this.scene = scene
+    this.name = name
     this.x = x
     this.y = y
 
@@ -83,7 +84,7 @@ export class TobyPet {
   buildNameTag() {
     this.nameTag = this.scene.add.container(0, 32)
     const label = this.scene.add
-      .text(8, 0, PET_NAME, {
+      .text(8, 0, this.name, {
         fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
         fontSize: '15px',
         fontStyle: 'bold',
@@ -111,6 +112,23 @@ export class TobyPet {
 
     this.nameTag.add([bg, label])
     this.root.add(this.nameTag)
+  }
+
+  setName(name) {
+    if (name === this.name) return
+    this.name = name
+    const index = this.root.getIndex(this.nameTag)
+    this.nameTag.destroy()
+    this.buildNameTag()
+    this.root.moveTo(this.nameTag, index)
+  }
+
+  /** Jumps to a saved position, cancelling any walk in progress. */
+  placeAt({ x, y }) {
+    this.stopWalking()
+    this.x = x
+    this.y = y
+    this.root.setPosition(x, y)
   }
 
   buildTail() {

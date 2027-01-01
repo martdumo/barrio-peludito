@@ -20,7 +20,14 @@
           <span class="brand-title">Barrio Peludito</span>
         </div>
 
-        <div class="coin-pill" aria-label="Monedas: 100">
+        <div class="save-actions" role="group" aria-label="Partida">
+          <button type="button" class="save-button" id="export-button">Exportar</button>
+          <button type="button" class="save-button" id="import-button">Importar</button>
+          <button type="button" class="save-button" id="reset-button">Nueva partida</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+        </div>
+
+        <div class="coin-pill" id="coin-pill" aria-label="Monedas: 100">
           <svg class="coin-icon" viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="11.5" fill="#ffd75e" stroke="#8a5a2b" stroke-width="2" />
             <circle cx="14" cy="14" r="7.5" fill="#ffe68c" stroke="#d99f2b" stroke-width="1.4" />
@@ -38,10 +45,13 @@
       <footer class="hud-bottom" aria-label="Controles">
         <span class="hint-pill"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Mover</span>
         <span class="hint-pill"><kbd>Espacio</kbd> Truco</span>
-        <span class="hint-pill">Clic en <strong>Toby</strong> para saludar</span>
+        <span class="hint-pill">Clic en <strong class="pet-name">Toby</strong> para saludar</span>
         <span class="hint-pill">Clic en el piso para caminar</span>
+        <span class="hint-pill">Mimos: <strong id="stat-clicks">0</strong>, trucos: <strong id="stat-tricks">0</strong></span>
       </footer>
     </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

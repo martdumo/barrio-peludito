@@ -5,7 +5,7 @@ import { RoomScene } from './scenes/RoomScene.js'
 /**
  * Phaser 4.3.0 game configuration using responsive FIT scaling.
  */
-export function createGameConfig(parent) {
+export function createGameConfig(parent, store) {
   return {
     type: Phaser.AUTO,
     parent,
@@ -26,5 +26,9 @@ export function createGameConfig(parent) {
       touch: true,
     },
     scene: [RoomScene],
+    // Scenes read it with this.registry.get('store')
+    callbacks: {
+      preBoot: (game) => game.registry.set('store', store),
+    },
   }
 }

@@ -1,5 +1,4 @@
 import Phaser from 'phaser'
-import { PET_CONFIG } from '../constants.js'
 import { findPath, isFloorPoint } from '../navigation/walkArea.js'
 import { DestinationMarker } from '../objects/DestinationMarker.js'
 import { RoomBackground } from '../objects/RoomBackground.js'
@@ -17,6 +16,7 @@ export class RoomScene extends Phaser.Scene {
     this.roomBackground = null
     this.furniture = null
     this.toby = null
+    this.store = null
     this.cursors = null
     this.wasd = null
     this.spaceKey = null
@@ -29,13 +29,15 @@ export class RoomScene extends Phaser.Scene {
     this.roomBackground = new RoomBackground(this)
     this.furniture = new RoomFurniture(this)
 
-    // Cute interactive mascot
-    this.toby = new TobyPet(this, PET_CONFIG.startX, PET_CONFIG.startY)
+    // Cute interactive mascot, where the saved game left him
+    this.store = this.registry.get('store')
+    const { pet } = this.store.getState()
+    this.toby = new TobyPet(this, pet.position.x, pet.position.y, pet.name)
 
     // Friendly initial welcome greeting after entering the room
     this.time.delayedCall(650, () => {
       this.toby.triggerHappyState(1400)
-      this.toby.showMessage('¡Hola! Soy Toby ♥')
+      this.toby.showMessage(`¡Hola! Soy ${this.toby.name} ♥`)
     })
 
     // Keyboard controls: Arrows + WASD + Space
@@ -62,6 +64,40 @@ export class RoomScene extends Phaser.Scene {
       Phaser.Input.Keyboard.KeyCodes.RIGHT,
       Phaser.Input.Keyboard.KeyCodes.SPACE,
     ])
+
+    this.connectStore()
+  }
+
+  connectStore() {
+    this.toby.hitArea.on('pointerdown', () => this.countStat('petClicks'))
+
+    const unsubscribe = this.store.subscribe((state, reason) => {
+      if (reason === 'change' || reason === 'status') return
+      // The whole game was replaced: import, new game or another tab
+      this.marker.hide()
+      this.toby.placeAt(state.pet.position)
+      this.toby.setName(state.pet.name)
+    })
+    const removeHook = this.store.onBeforeFlush(() => this.savePetPosition())
+    const release = () => {
+      unsubscribe()
+      removeHook()
+    }
+    this.events.once('shutdown', release)
+    this.events.once('destroy', release)
+  }
+
+  countStat(name) {
+    this.store.update((save) => {
+      save.progress.stats[name] += 1
+    })
+  }
+
+  savePetPosition() {
+    const position = { x: Math.round(this.toby.x), y: Math.round(this.toby.y) }
+    this.store.update((save) => {
+      save.pet.position = position
+    })
   }
 
   onPointerDown(pointer, currentlyOver) {
@@ -91,14 +127,18 @@ export class RoomScene extends Phaser.Scene {
     if (this.cursors.up.isDown || this.wasd.up.isDown) moveY -= 1
     if (this.cursors.down.isDown || this.wasd.down.isDown) moveY += 1
 
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && !this.toby.isActing) {
       this.toby.performAction()
+      this.countStat('tricks')
     }
 
     // Any movement key hands control back to the keyboard
     if (this.moveKeys.some((key) => key.isDown)) this.toby.stopWalking()
 
+    const wasMoving = this.toby.isMoving
     this.toby.update(delta, moveX, moveY)
+    // Save once when Toby stops, never on every frame
+    if (wasMoving && !this.toby.isMoving) this.savePetPosition()
 
     if (!this.toby.isAutoWalking) this.marker.hide()
   }

@@ -53,6 +53,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   flex-shrink: 0;
   z-index: 10;
@@ -109,6 +110,68 @@ body {
   font-variant-numeric: tabular-nums;
   min-width: 2.2ch;
   text-align: right;
+}
+
+/* Save file buttons */
+.save-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.save-button {
+  font-family: var(--font-rounded);
+  font-size: clamp(0.76rem, 1.4vw, 0.88rem);
+  font-weight: 800;
+  color: var(--cocoa);
+  background: linear-gradient(180deg, #ffffff 0%, #e6f4eb 100%);
+  border: 2px solid var(--cocoa);
+  border-radius: 999px;
+  padding: 5px 14px;
+  box-shadow: 0 3px 0 rgba(111, 78, 55, 0.18);
+  cursor: pointer;
+}
+
+.save-button:hover {
+  background: var(--mint);
+}
+
+.save-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(111, 78, 55, 0.18);
+}
+
+.save-button:focus-visible {
+  outline: 3px solid var(--pink-dark);
+  outline-offset: 2px;
+}
+
+/* Short messages over the bottom legend, never blocking clicks */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: max-content;
+  max-width: min(92vw, 620px);
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  background: var(--cream);
+  border: 3px solid var(--cocoa);
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(111, 78, 55, 0.25);
+  pointer-events: none;
+}
+
+.toast[data-tone='error'] {
+  background: #ffe1e7;
+}
+
+.toast:empty {
+  display: none;
 }
 
 /* Responsive centered game frame */
@@ -191,6 +254,12 @@ kbd {
   .brand-paw {
     width: 24px;
     height: 24px;
+  }
+
+  /* On narrow screens the save buttons take their own row */
+  .save-actions {
+    order: 1;
+    width: 100%;
   }
 
   .coin-icon {
