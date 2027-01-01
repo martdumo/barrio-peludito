@@ -4,18 +4,29 @@
  */
 import { GAME_HEIGHT, GAME_WIDTH, INITIAL_COINS, PET_CONFIG, PET_NAME } from '../game/constants.js'
 import { clampToWalkArea } from '../game/navigation/walkArea.js'
+import { NEEDS } from './needs.js'
 
 export const GAME_ID = 'barrio-peludito'
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 const SPECIES = ['dog']
 const MAX_COUNT = 999_999_999
 const MAX_NAME_LENGTH = 20
 const MAX_ID_LENGTH = 64
 const MAX_ITEMS = 500
+const STARTING_NEED = 80
+
+const startingNeeds = () => Object.fromEntries(NEEDS.map((need) => [need, STARTING_NEED]))
 
 /** MIGRATIONS[n] turns a version n save into version n + 1. Add one when the shape changes. */
-const MIGRATIONS = {}
+const MIGRATIONS = {
+  // v2 adds needs. The clock starts now, so an old save is not penalised for its age
+  1: (save) => ({
+    ...save,
+    schemaVersion: 2,
+    pet: { ...save.pet, needs: startingNeeds(), needsAt: new Date().toISOString() },
+  }),
+}
 
 export function createDefaultState(now = new Date()) {
   const timestamp = now.toISOString()
@@ -28,6 +39,8 @@ export function createDefaultState(now = new Date()) {
       species: 'dog',
       position: { x: PET_CONFIG.startX, y: PET_CONFIG.startY },
       appearance: { coat: 'default', accessories: [] },
+      needs: startingNeeds(),
+      needsAt: timestamp,
     },
     inventory: { furniture: [], clothing: [], food: [] },
     // layout: null = the built-in room; later, a list of { id, x, y }
@@ -54,7 +67,7 @@ const fail = (reason, message) => ({ ok: false, reason, message })
 
 /**
  * @returns {{ok: false, reason: string, message: string} |
- *   {ok: true, state: object, problems: string[]}}
+ *   {ok: true, state: object, problems: string[], migratedFrom: number | null}}
  * `state` is always safe to use: invalid fields are replaced by defaults and
  * listed in `problems`. Loading accepts it; importing rejects any problem.
  */
@@ -96,6 +109,7 @@ export function validateSave(input) {
   const pet = section(data.pet, 'pet')
   const position = section(pet.position, 'pet.position')
   const appearance = section(pet.appearance, 'pet.appearance')
+  const needs = section(pet.needs, 'pet.needs')
   const inventory = section(data.inventory, 'inventory')
   const room = section(data.room, 'room')
   const progress = section(data.progress, 'progress')
@@ -117,6 +131,13 @@ export function validateSave(input) {
         coat: pick(appearance.coat, isId, defaults.pet.appearance.coat, 'pet.appearance.coat'),
         accessories: list(appearance.accessories, isId, (id) => id, 'pet.appearance.accessories'),
       },
+      needs: Object.fromEntries(
+        NEEDS.map((need) => [
+          need,
+          pick(needs[need], (v) => isWithin(v, 100), STARTING_NEED, `pet.needs.${need}`),
+        ]),
+      ),
+      needsAt: pick(pet.needsAt, isDate, defaults.pet.needsAt, 'pet.needsAt'),
     },
     inventory: {
       furniture: stacks(inventory.furniture, 'inventory.furniture'),
@@ -140,7 +161,8 @@ export function validateSave(input) {
     },
   }
 
-  return { ok: true, state, problems }
+  const migratedFrom = input.schemaVersion < SCHEMA_VERSION ? input.schemaVersion : null
+  return { ok: true, state, problems, migratedFrom }
 }
 
 export function parseSave(text) {

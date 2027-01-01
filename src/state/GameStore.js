@@ -58,9 +58,9 @@ export function createGameStore({ storage, saveDelayMs = SAVE_DELAY_MS }) {
     write()
   }
 
-  function backup(raw) {
+  function backup(raw, key = BACKUP_KEY) {
     try {
-      storage.setItem(BACKUP_KEY, raw)
+      storage.setItem(key, raw)
       return true
     } catch {
       return false
@@ -84,6 +84,10 @@ export function createGameStore({ storage, saveDelayMs = SAVE_DELAY_MS }) {
     const result = parseSave(raw)
     if (result.ok) {
       state = result.state
+      if (result.migratedFrom) {
+        backup(raw, `${BACKUP_KEY}:v${result.migratedFrom}`) // allows going back
+        scheduleSave()
+      }
       if (result.problems.length === 0) return
       notice = 'repaired'
     } else {

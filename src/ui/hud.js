@@ -2,6 +2,7 @@
  * HTML side of the game: coins, stats, pet name, and save file buttons.
  * Reads from the store and never touches Phaser.
  */
+import { LOW_NEED, happiness } from '../state/needs.js'
 import { createDefaultState, parseSave } from '../state/schema.js'
 
 const FILE_NAME = 'barrio-peludito-save.json'
@@ -17,7 +18,7 @@ const NOTICES = {
 // These stay on screen: the game keeps running but progress is not being saved
 const STICKY = new Set(['unavailable', 'failed', 'newer-version'])
 
-export function initHud(store) {
+export function initHud(store, commands) {
   const byId = (id) => document.getElementById(id)
   const coinPill = byId('coin-pill')
   const coinCount = byId('coin-count')
@@ -41,7 +42,21 @@ export function initHud(store) {
     if (notice) showMessage(NOTICES[notice], { error: true, sticky: STICKY.has(notice) })
   }
 
+  const meters = [...document.querySelectorAll('[data-need]')]
+  const careButtons = [...document.querySelectorAll('[data-care]')]
+
+  function renderNeeds(needs) {
+    for (const meter of meters) {
+      const { need } = meter.dataset
+      const value = Math.round(need === 'happiness' ? happiness(needs) : needs[need])
+      meter.querySelector('b').textContent = String(value)
+      meter.querySelector('.meter-fill').style.width = `${value}%`
+      meter.toggleAttribute('data-low', value < LOW_NEED)
+    }
+  }
+
   function render(state) {
+    renderNeeds(state.pet.needs)
     coinCount.textContent = String(state.coins)
     coinPill.setAttribute('aria-label', `Monedas: ${state.coins}`)
     statClicks.textContent = String(state.progress.stats.petClicks)
@@ -101,8 +116,7 @@ export function initHud(store) {
     showNotice()
   }
 
-  function onButton(id, action) {
-    const button = byId(id)
+  function onButton(button, action) {
     const handler = (event) => {
       // After a mouse or touch click, drop focus so SPACE does the trick instead of pressing it again
       if (event.detail > 0) button.blur()
@@ -113,9 +127,14 @@ export function initHud(store) {
   }
 
   const cleanups = [
-    onButton('export-button', exportSave),
-    onButton('import-button', () => fileInput.click()),
-    onButton('reset-button', newGame),
+    onButton(byId('export-button'), exportSave),
+    onButton(byId('import-button'), () => fileInput.click()),
+    ...careButtons.map((button) =>
+      onButton(button, () => {
+        commands.dispatchEvent(new CustomEvent('care', { detail: button.dataset.care }))
+      }),
+    ),
+    onButton(byId('reset-button'), newGame),
     store.subscribe((state, reason) => {
       if (reason === 'status') showNotice()
       else render(state)

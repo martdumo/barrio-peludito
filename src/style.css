@@ -203,6 +203,84 @@ body {
   background: #fdf3e7;
 }
 
+/* Care buttons double as need meters */
+.care-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 100%;
+  user-select: none;
+}
+
+.care-card {
+  display: grid;
+  gap: 3px;
+  width: 128px;
+  padding: 5px 12px;
+  font-family: var(--font-rounded);
+  color: var(--cocoa);
+  background: var(--cream);
+  border: 2px solid var(--cocoa);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(111, 78, 55, 0.18);
+}
+
+button.care-card {
+  cursor: pointer;
+}
+
+button.care-card:hover {
+  background: #ffffff;
+}
+
+button.care-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(111, 78, 55, 0.18);
+}
+
+button.care-card:focus-visible {
+  outline: 3px solid var(--pink-dark);
+  outline-offset: 2px;
+}
+
+div.care-card {
+  background: var(--butter);
+}
+
+.care-action {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.care-need {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.meter {
+  height: 8px;
+  overflow: hidden;
+  background: var(--cream-dark);
+  border-radius: 999px;
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--mint-dark);
+  transition: width 0.4s;
+}
+
+.care-card[data-low] {
+  background: #ffe1e7;
+}
+
+.care-card[data-low] .meter-fill {
+  background: var(--pink-dark);
+}
+
 /* Compact bottom controls legend */
 .hud-bottom {
   display: flex;
@@ -254,6 +332,11 @@ kbd {
   .brand-paw {
     width: 24px;
     height: 24px;
+  }
+
+  .care-card {
+    width: calc((100% - 16px) / 3);
+    padding: 4px 8px;
   }
 
   /* On narrow screens the save buttons take their own row */

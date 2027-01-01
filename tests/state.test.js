@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BACKUP_KEY, SAVE_KEY, createGameStore } from '../src/state/GameStore.js'
+import { applyCare, happiness, tickNeeds } from '../src/state/needs.js'
 import { createDefaultState, parseSave } from '../src/state/schema.js'
 
 function memoryStorage(initial = {}) {
@@ -66,7 +67,7 @@ test('invalid fields are repaired and positions pulled onto the floor', () => {
 })
 
 test('a save from a newer version is never overwritten', () => {
-  const raw = saveWith({ schemaVersion: 2 })
+  const raw = saveWith({ schemaVersion: 3 })
   const storage = memoryStorage({ [SAVE_KEY]: raw })
   const store = open(storage)
   store.update((s) => { s.coins = 1 })
@@ -116,4 +117,85 @@ test('a save from another tab is adopted without writing it back', () => {
   store.adoptExternal(saveWith({ coins: 900 }))
   store.flush()
   assert.equal(store.getState().coins, 900)
+})
+
+function v1Save() {
+  const { pet, ...rest } = createDefaultState()
+  const { name, species, position, appearance } = pet
+  return JSON.stringify({
+    ...rest,
+    schemaVersion: 1,
+    coins: 321,
+    pet: { name, species, position, appearance },
+  })
+}
+
+test('a v1 save migrates to v2 keeping its data', () => {
+  const result = parseSave(v1Save())
+  assert.deepEqual(result.problems, [])
+  assert.equal(result.migratedFrom, 1)
+  assert.equal(result.state.schemaVersion, 2)
+  assert.equal(result.state.coins, 321)
+  assert.equal(result.state.pet.needs.hunger, 80)
+})
+
+test('loading a v1 save writes v2 and keeps the original', () => {
+  const raw = v1Save()
+  const storage = memoryStorage({ [SAVE_KEY]: raw })
+  const store = open(storage)
+  assert.equal(store.getNotice(), null)
+  assert.equal(JSON.parse(storage.data.get(SAVE_KEY)).schemaVersion, 2)
+  assert.equal(storage.data.get(`${BACKUP_KEY}:v1`), raw)
+})
+
+test('needs outside 0..100 or missing are reported', () => {
+  const { pet } = createDefaultState()
+  for (const hunger of [-1, 101, '50', null, undefined]) {
+    const changed = { ...pet, needs: { ...pet.needs, hunger } }
+    const { problems } = parseSave(saveWith({ pet: changed }))
+    assert.deepEqual(problems, ['pet.needs.hunger'], String(hunger))
+  }
+  assert.ok(parseSave(saveWith({ pet: { ...pet, needsAt: 'ayer' } })).problems.length > 0)
+})
+
+const petAt = (value) => ({
+  needs: { hunger: value, hygiene: value, fun: value, energy: value },
+  needsAt: new Date(0).toISOString(),
+})
+
+test('needs go down slowly while playing and never below zero', () => {
+  const pet = petAt(80)
+  tickNeeds(pet, 60_000)
+  assert.equal(pet.needs.hunger, 79)
+  const empty = petAt(0.1)
+  tickNeeds(empty, 60_000)
+  assert.equal(empty.needs.fun, 0)
+})
+
+test('time away is gentle, capped and has a floor', () => {
+  const week = 7 * 24 * 3600 * 1000
+  const pet = petAt(100)
+  tickNeeds(pet, week)
+  assert.equal(pet.needs.hunger, 52)
+  const low = petAt(40)
+  tickNeeds(low, week)
+  assert.equal(low.needs.hunger, 30)
+  const veryLow = petAt(10)
+  tickNeeds(veryLow, week)
+  assert.equal(veryLow.needs.hunger, 10)
+})
+
+test('a clock set in the past does not change needs', () => {
+  const pet = petAt(50)
+  tickNeeds(pet, -60_000)
+  assert.equal(pet.needs.hunger, 50)
+})
+
+test('care raises its need up to 100, and happiness notices neglect', () => {
+  const pet = petAt(90)
+  applyCare(pet, 'feed', 0)
+  assert.equal(pet.needs.hunger, 100)
+  applyCare(pet, 'play', 0)
+  assert.equal(pet.needs.energy, 85)
+  assert.equal(happiness({ hunger: 100, hygiene: 100, fun: 100, energy: 0 }), 45)
 })

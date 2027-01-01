@@ -32,6 +32,7 @@ export class TobyPet {
     this.isActing = false
     this.isHappy = false
     this.isBlinking = false
+    this.isSleeping = false
     this.walkTime = 0
     this.idleTime = 0
     this.happyTimer = 0
@@ -62,6 +63,12 @@ export class TobyPet {
     this.buildPaws()
     this.buildTorsoAndCollar()
     this.buildHead()
+
+    // Smudges shown when hygiene is low
+    this.dirt = scene.add.graphics().setVisible(false)
+    this.dirt.fillStyle(0x8a6a4f, 0.6)
+    this.dirt.fillEllipse(-12, -30, 16, 11).fillEllipse(18, -46, 11, 9).fillEllipse(26, -102, 13, 9)
+    this.bodyRoot.add(this.dirt)
 
     // Non-flipped speech bubble above head
     this.buildSpeechBubble()
@@ -570,14 +577,27 @@ export class TobyPet {
     this.refreshExpression()
   }
 
+  setSleeping(sleeping) {
+    this.isSleeping = sleeping
+    if (sleeping) {
+      this.isHappy = false
+      this.happyTimer = 0
+    }
+    this.refreshExpression()
+  }
+
+  setDirty(dirty) {
+    this.dirt.setVisible(dirty)
+  }
+
   refreshExpression() {
-    if (this.isHappy) {
+    if (this.isHappy && !this.isSleeping) {
       this.normalEyes.setVisible(false)
       this.blinkEyes.setVisible(false)
       this.happyEyes.setVisible(true)
       this.normalMouth.setVisible(false)
       this.happyMouth.setVisible(true)
-    } else if (this.isBlinking) {
+    } else if (this.isBlinking || this.isSleeping) {
       this.normalEyes.setVisible(false)
       this.blinkEyes.setVisible(true)
       this.happyEyes.setVisible(false)
